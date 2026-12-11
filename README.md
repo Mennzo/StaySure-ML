@@ -1,36 +1,43 @@
-# 🏨 StaySure — Hotel Booking Cancellation Predictor
+# StaySure: Hotel Booking Cancellation Predictor
 
-A machine-learning prototype estimating the probability of hotel booking cancellation, with illustrative deposit-policy suggestions.
+StaySure estimates the probability that a hotel booking will be canceled. The Streamlit demo turns the model's prediction into a risk estimate and shows illustrative deposit suggestions.
 
-**Live app:** ADD YOUR REAL STREAMLIT LINK AFTER DEPLOYMENT  
-**Demo:** See `demo_preview.mp4` (illustrative walkthrough; replace with a screen recording of your deployed app for submission).
+- **Live app:** [Open StaySure on Streamlit](https://staysure-ml.streamlit.app/)
+- **Exploratory analysis:** [View the EDA notebook](Hotel_Cancellation_Analysis.ipynb)
+- **Saved evaluation:** [results.json](results.json)
 
-## Problem and data
-Hotels need advance warning of cancellations to manage inventory and customer experience. We predict `is_canceled` using the public [Hotel Booking Demand dataset](https://github.com/rfordatascience/tidytuesday/tree/master/data/2020/2020-02-11). The data is downloaded when training if `hotel_bookings.csv` is absent. Do not commit the large CSV.
+## Data and workflow
 
-## Workflow
-- Inspect missing values, column types, class balance and EDA plots in the notebook.
-- Train/test split before fitting transformations; numeric imputation/scaling and categorical imputation/one-hot encoding inside a pipeline.
-- Compare majority baseline, logistic regression, random forest and histogram gradient boosting.
-- Select by validation ROC-AUC, tune with 3-fold stratified CV on training data, evaluate once on untouched test data.
-- Save final `model.joblib` and measured `results.json`; display them in Streamlit.
+The project uses the public [Hotel Booking Demand dataset](https://github.com/rfordatascience/tidytuesday/tree/master/data/2020/2020-02-11): 119,390 bookings with a 37.04% cancellation rate. The target is `is_canceled`.
+
+The [training script](train.py) sets aside a stratified test split before model selection. It fits imputation, scaling and encoding inside each pipeline, then compares three models with a majority-class baseline. It selects by validation ROC-AUC, tunes on the training data with three-fold stratified cross-validation, and evaluates the tuned model on the held-out test split.
 
 ## Measured results
-Run `python train.py`, then copy the actual validation and test metrics from `results.json` into this section. **No scores are claimed before training.**
+
+### Validation comparison
+
+| Model | Accuracy | Precision | Recall | F1 | ROC-AUC |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Majority-class baseline | 0.6296 | 0.0000 | 0.0000 | 0.0000 | 0.5000 |
+| Logistic Regression | 0.7906 | 0.7135 | 0.7264 | 0.7199 | 0.8548 |
+| Random Forest | 0.8361 | 0.8017 | 0.7407 | 0.7700 | 0.9039 |
+| Histogram gradient boosting | 0.8371 | 0.8552 | 0.6744 | 0.7541 | 0.9043 |
+
+### Held-out test
+
+Tuned histogram gradient boosting achieved **83.37% accuracy** and **0.9029 ROC-AUC** on 23,878 bookings. For the cancellation class, precision was 85.23%, recall was 66.66%, and F1 was 0.7481.
 
 ## Run locally
+
+From the repository root:
+
 ```bash
 pip install -r requirements.txt
-python train.py
 streamlit run app.py
 ```
 
-## Deploy
-1. Run training locally; verify `model.joblib` and `results.json` exist.
-2. Push code, notebook, `model.joblib`, `results.json`, and requirements to a public GitHub repository. Do not push `hotel_bookings.csv`.
-3. On [Streamlit Community Cloud](https://share.streamlit.io/), create a new app from the repo, set main file `app.py`, and deploy.
-4. Open the live app in an incognito window, test predictions, and replace this README's placeholder with the real URL.
-5. Record a real screen walkthrough or use the included illustrative preview as a storyboard only.
+The app uses the committed `model.joblib` and `results.json`; training is not required to open it. To regenerate both files, run `python train.py`. The training script downloads the public CSV if it is missing locally. To rerun the notebook, install Jupyter and open it from the repository root.
 
 ## Limitations
-Booking demand data may not generalize to current markets; features such as deposits can be correlated with decisions already made. We exclude outcome-leaking fields, but prospective validation, probability calibration, fairness checks, and policy optimization remain necessary.
+
+The dataset is historical and may not reflect other hotels or current booking patterns. Deposit type can be associated with cancellations without causing them. The demo's deposit suggestions are illustrative and would need prospective validation, calibration and a cost-based threshold before operational use.
